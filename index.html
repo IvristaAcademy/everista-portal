@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>עבריסטה | בית ספר לעברית</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=Heebo:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --pink: #ec4899;
+      --pink-dark: #db2777;
+      --purple: #7c3aed;
+      --cashmere: #f6ebe6;
+      --border: #f3c4dc;
+      --text: #3b1d36;
+      --muted: #6f4e68;
+      --bg: #fff9fc;
+      --card: #ffffff;
+      --ok: #15803d;
+      --bad: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', 'Heebo', sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      background: radial-gradient(circle at top right, #fde2f0 0%, var(--bg) 45%, var(--cashmere) 100%);
+      padding: 14px;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    .brand {
+      text-align: center; background: var(--card); border: 3px solid var(--border);
+      border-radius: 24px; padding: 18px 14px; margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(236,72,153,.10);
+    }
+    .brand h1 { margin: 0; font-size: 1.55rem; color: var(--purple); }
+    .brand p { margin: 6px 0 0; color: var(--muted); font-size: .95rem; }
+    .card {
+      background: var(--card); border: 3px solid var(--border);
+      border-radius: 22px; padding: 18px; margin-bottom: 14px;
+      box-shadow: 0 6px 18px rgba(124,58,237,.07);
+    }
+    h2, h3 { margin: 0 0 12px; color: var(--purple); }
+    label { display: block; font-weight: 700; margin: 10px 0 4px; font-size: .95rem; }
+    input, select {
+      width: 100%; padding: 11px 12px; font-size: 1rem;
+      border: 2px solid var(--border); border-radius: 14px; background: #fff; color: var(--text);
+    }
+    input:focus, select:focus { outline: none; border-color: var(--purple); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+    button {
+      border: none; border-radius: 14px; padding: 11px 16px; font-size: .98rem;
+      font-weight: 700; cursor: pointer; transition: .15s;
+    }
+    .btn-main { background: linear-gradient(135deg, var(--pink), var(--purple)); color: #fff; width: 100%; margin-top: 12px; }
+    .btn-soft { background: #fce7f3; color: var(--pink-dark); border: 2px solid var(--border); }
+    .btn-ok { background: #dcfce7; color: var(--ok); }
+    .btn-bad { background: #fee2e2; color: var(--bad); }
+    .btn-sm { padding: 7px 11px; font-size: .88rem; border-radius: 10px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tabs button { flex: 1; background: #f5effa; color: var(--purple); border: 2px solid #e4d4f7; }
+    .tabs button.active { background: var(--purple); color: #fff; }
+    .item {
+      border: 2px solid var(--border); border-radius: 16px; padding: 12px;
+      margin-bottom: 10px; background: #fffdfd;
+      display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap;
+    }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; margin-inline-start: 4px; }
+    .b-ok { background: #dcfce7; color: var(--ok); }
+    .b-bad { background: #fee2e2; color: var(--bad); }
+    .b-lvl { background: #ede9fe; color: var(--purple); }
+    .msg { padding: 10px 12px; border-radius: 12px; margin-top: 10px; font-weight: 700; }
+    .msg.err { background: #fee2e2; color: var(--bad); }
+    .msg.ok { background: #dcfce7; color: var(--ok); }
+    .hidden { display: none !important; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .viewer {
+      position: fixed; inset: 0; background: rgba(30,10,28,.75); z-index: 999;
+      display: flex; flex-direction: column; padding: 12px;
+    }
+    .viewer-bar {
+      background: #fff; border-radius: 14px 14px 0 0; padding: 10px 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .viewer iframe { flex: 1; width: 100%; border: none; background: #fff; border-radius: 0 0 14px 14px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <h1>🌸 עבריסטה | בית ספר לעברית</h1>
+    <p>بوابة المواد الدراسية الخاصة بالطلاب</p>
+  </div>
+
+  <!-- شاشة تسجيل الدخول -->
+  <div id="loginView" class="card">
+    <h2>تسجيل الدخول</h2>
+    <label>اسم المستخدم (أو إيميل الأدمن)</label>
+    <input id="loginId" placeholder="مثال: sara أو إيميلك كأدمن" autocomplete="username" />
+    <label>كلمة المرور</label>
+    <input id="loginPw" type="password" placeholder="اكتبي كلمة المرور" autocomplete="current-password" />
+    <button class="btn-main" onclick="doLogin()">دخول</button>
+    <div id="loginMsg"></div>
+  </div>
+
+  <!-- لوحة الأدمن -->
+  <div id="adminView" class="hidden">
+    <div class="card topbar">
+      <div><strong>👑 لوحة تحكم الأدمن</strong></div>
+      <button class="btn-soft btn-sm" onclick="doLogout()">تسجيل الخروج</button>
+    </div>
+
+    <div class="tabs">
+      <button id="tabStudentsBtn" class="active" onclick="showAdminTab('students')">👥 الطلاب</button>
+      <button id="tabFilesBtn" onclick="showAdminTab('files')">📚 الملفات (PDF / HTML)</button>
+    </div>
+
+    <!-- إدارة الطلاب -->
+    <div id="tabStudents" class="card">
+      <h3>إضافة طالب جديد</h3>
+      <div class="row">
+        <div>
+          <label>اسم الطالب</label>
+          <input id="stName" placeholder="مثال: سارة أحمد" />
+        </div>
+        <div>
+          <label>يوزر نيم (إنجليزي بدون مسافات)</label>
+          <input id="stUser" placeholder="مثال: sara2026" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>كلمة المرور</label>
+          <div style="display:flex;gap:6px;">
+            <input id="stPass" placeholder="اكتبي أو ولّدي باسورد" />
+            <button type="button" class="btn-soft btn-sm" onclick="genPass()">توليد</button>
+          </div>
+        </div>
+        <div>
+          <label>المستوى</label>
+          <select id="stLevel">
+            <option value="A1">A1</option>
+            <option value="A2">A2</option>
+            <option value="B1">B1</option>
+            <option value="B2">B2</option>
+          </select>
+        </div>
+      </div>
+      <label>صالح حتى تاريخ</label>
+      <input id="stExp" type="date" />
+      <button class="btn-main" onclick="createStudent()">إنشاء حساب الطالب</button>
+      <div id="stMsg"></div>
+
+      <h3 style="margin-top:20px;">قائمة الطلاب</h3>
+      <div id="studentsList"></div>
+    </div>
+
+    <!-- إدارة الملفات -->
+    <div id="tabFiles" class="card hidden">
+      <h3>رفع ملف PDF أو HTML</h3>
+      <label>عنوان الدرس / الملف</label>
+      <input id="matTitle" placeholder="مثال: الوحدة الأولى - الحروف" />
+      <div class="row">
+        <div>
+          <label>المستوى المسموح له</label>
+          <select id="matLevel">
+            <option value="ALL">كل المستويات</option>
+            <option value="A1">A1</option>
+            <option value="A2">A2</option>
+            <option value="B1">B1</option>
+            <option value="B2">B2</option>
+          </select>
+        </div>
+        <div>
+          <label>اختاري الملف (.pdf أو .html)</label>
+          <input id="matFile" type="file" accept=".pdf,.html,application/pdf,text/html" />
+        </div>
+      </div>
+      <button class="btn-main" onclick="uploadMaterial()">رفع الملف</button>
+      <div id="matMsg"></div>
+
+      <h3 style="margin-top:20px;">الملفات المرفوعة</h3>
+      <div id="adminMaterialsList"></div>
+    </div>
+  </div>
+
+  <!-- واجهة الطالب -->
+  <div id="studentView" class="hidden">
+    <div class="card topbar">
+      <div id="studentHeader"></div>
+      <button class="btn-soft btn-sm" onclick="doLogout()">خروج</button>
+    </div>
+    <div class="card">
+      <h3>المواد الدراسية المتاحة ليك</h3>
+      <div id="studentMaterialsList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- عارض الملفات الآمن -->
+<div id="viewer" class="viewer hidden">
+  <div class="viewer-bar">
+    <strong id="viewerTitle">عرض الملف</strong>
+    <button class="btn-bad btn-sm" onclick="closeViewer()">إغلاق</button>
+  </div>
+  <iframe id="viewerFrame" sandbox="allow-scripts"></iframe>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://lyvngkfckbcqqqmgechu.supabase.co';
+  const SUPABASE_ANON_KEY 'sb_publishable_5rfjYBj1FnhP8c5dEIKWxQ_nGaZB4S1';
+  const STUDENT_DOMAIN = 'everista.app';
+
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const signupSb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+
+  const $ = id => document.getElementById(id);
+  const msg = (id, text, ok = false) => {
+    $(id).innerHTML = text ? `<div class="msg ${ok ? 'ok' : 'err'}">${text}</div>` : '';
+  };
+
+  const d = new Date(); d.setMonth(d.getMonth() + 1);
+  $('stExp').value = d.toISOString().slice(0, 10);
+
+  function toAuthEmail(v) {
+    const clean = v.trim().toLowerCase();
+    return clean.includes('@') ? clean : `${clean}@${STUDENT_DOMAIN}`;
+  }
+
+  function genPass() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    let out = '';
+    const arr = new Uint32Array(10);
+    crypto.getRandomValues(arr);
+    arr.forEach(n => out += chars[n % chars.length]);
+    $('stPass').value = out;
+  }
+
+  async function doLogin() {
+    msg('loginMsg', '');
+    const id = $('loginId').value.trim();
+    const password = $('loginPw').value;
+    if (!id || !password) return msg('loginMsg', 'اكتبي اسم المستخدم وكلمة المرور');
+    const { error } = await sb.auth.signInWithPassword({ email: toAuthEmail(id), password });
+    if (error) return msg('loginMsg', 'بيانات الدخول غير صحيحة');
+    await routeUser();
+  }
+
+  async function doLogout() {
+    await sb.auth.signOut();
+    $('adminView').classList.add('hidden');
+    $('studentView').classList.add('hidden');
+    $('loginView').classList.remove('hidden');
+  }
+
+  async function routeUser() {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return;
+    $('loginView').classList.add('hidden');
+
+    const { data: isAdmin } = await sb.rpc('is_admin');
+    if (isAdmin) {
+      $('studentView').classList.add('hidden');
+      $('adminView').classList.remove('hidden');
+      await loadStudents();
+      await loadMaterials('admin');
+      return;
+    }
+
+    const { data: profile } = await sb.from('student_profiles').select('*').eq('user_id', user.id).single();
+    const today = new Date().toISOString().slice(0, 10);
+    if (!profile || !profile.is_active || profile.expires_at < today) {
+      await sb.auth.signOut();
+      $('loginView').classList.remove('hidden');
+      return msg('loginMsg', 'الحساب ده متعطل أو مدة صلاحيته خلصت. تواصلي مع المدرّسة.');
+    }
+
+    $('adminView').classList.add('hidden');
+    $('studentView').classList.remove('hidden');
+    $('studentHeader').innerHTML = `<strong>مرحبًا ${profile.full_name}</strong> <span class="badge b-lvl">${profile.level}</span><div style="font-size:.85rem;color:#6f4e68">صالح حتى: ${profile.expires_at}</div>`;
+    await loadMaterials('student');
+  }
+
+  function showAdminTab(tab) {
+    $('tabStudents').classList.toggle('hidden', tab !== 'students');
+    $('tabFiles').classList.toggle('hidden', tab !== 'files');
+    $('tabStudentsBtn').classList.toggle('active', tab === 'students');
+    $('tabFilesBtn').classList.toggle('active', tab === 'files');
+  }
+
+  async function createStudent() {
+    msg('stMsg', '');
+    const full_name = $('stName').value.trim();
+    const username = $('stUser').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    const password = $('stPass').value;
+    const level = $('stLevel').value;
+    const expires_at = $('stExp').value;
+    if (!full_name || !username || !password || !expires_at) {
+      return msg('stMsg', 'كمّلي كل البيانات الأول');
+    }
+
+    const { data: authData, error: authErr } = await signupSb.auth.signUp({
+      email: toAuthEmail(username),
+      password
+    });
+    if (authErr || !authData.user) {
+      return msg('stMsg', 'تعذر إنشاء الحساب (ربما اسم المستخدم موجود بالفعل)');
+    }
+
+    const { error: dbErr } = await sb.from('student_profiles').insert({
+      user_id: authData.user.id, username, full_name, level, expires_at, is_active: true
+    });
+    if (dbErr) return msg('stMsg', dbErr.message);
+
+    msg('stMsg', `تم إنشاء الحساب ✅ | اليوزر: ${username} | الباسورد: ${password}`, true);
+    $('stName').value = ''; $('stUser').value = ''; $('stPass').value = '';
+    await loadStudents();
+  }
+
+  async function loadStudents() {
+    const { data } = await sb.from('student_profiles').select('*').order('created_at', { ascending: false });
+    const today = new Date().toISOString().slice(0, 10);
+    $('studentsList').innerHTML = (data || []).map(s => {
+      const valid = s.is_active && s.expires_at >= today;
+      return `
+        <div class="item">
+          <div>
+            <strong>${s.full_name}</strong>
+            <span class="badge b-lvl">${s.level}</span>
+            <span class="badge ${valid ? 'b-ok' : 'b-bad'}">${valid ? 'نشط' : 'موقوف/منتهي'}</span>
+            <div style="font-size:.86rem;color:#6f4e68">اليوزر: <b>${s.username}</b> | حتى: ${s.expires_at}</div>
+          </div>
+          <div class="actions">
+            <button class="btn-soft btn-sm" onclick="extendStudent('${s.id}', '${s.expires_at}')">تعديل التاريخ</button>
+            <button class="btn-sm ${s.is_active ? 'btn-bad' : 'btn-ok'}" onclick="toggleStudent('${s.id}', ${!s.is_active})">
+              ${s.is_active ? 'تعطيل' : 'تفعيل'}
+            </button>
+          </div>
+        </div>`;
+    }).join('') || '<p>لسه مفيش طلاب.</p>';
+  }
+
+  async function toggleStudent(id, is_active) {
+    await sb.from('student_profiles').update({ is_active }).eq('id', id);
+    await loadStudents();
+  }
+
+  async function extendStudent(id, current) {
+    const next = prompt('اكتبي تاريخ الانتهاء الجديد (YYYY-MM-DD):', current);
+    if (!next) return;
+    await sb.from('student_profiles').update({ expires_at: next }).eq('id', id);
+    await loadStudents();
+  }
+
+  async function uploadMaterial() {
+    msg('matMsg', '');
+    const title = $('matTitle').value.trim();
+    const level = $('matLevel').value;
+    const file = $('matFile').files[0];
+    if (!title || !file) return msg('matMsg', 'اكتبي العنوان واختاري ملف PDF أو HTML');
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['pdf', 'html'].includes(ext)) return msg('matMsg', 'المسموح فقط ملفات PDF أو HTML');
+
+    const path = `${level}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const contentType = ext === 'pdf' ? 'application/pdf' : 'text/html';
+    const { error: upErr } = await sb.storage.from('materials').upload(path, file, { contentType });
+    if (upErr) return msg('matMsg', upErr.message);
+
+    const { error: dbErr } = await sb.from('materials').insert({ title, level, file_type: ext, file_path: path });
+    if (dbErr) return msg('matMsg', dbErr.message);
+
+    msg('matMsg', 'تم رفع الملف بنجاح ✅', true);
+    $('matTitle').value = ''; $('matFile').value = '';
+    await loadMaterials('admin');
+  }
+
+  async function loadMaterials(mode) {
+    const { data } = await sb.from('materials').select('*').order('created_at', { ascending: false });
+    const target = mode === 'admin' ? 'adminMaterialsList' : 'studentMaterialsList';
+    $(target).innerHTML = (data || []).map(m => `
+      <div class="item">
+        <div>
+          <strong>${m.file_type === 'pdf' ? '📄' : '🧩'} ${m.title}</strong>
+          <span class="badge b-lvl">${m.level === 'ALL' ? 'الكل' : m.level}</span>
+          <span class="badge b-ok">${m.file_type.toUpperCase()}</span>
+        </div>
+        <div class="actions">
+          <button class="btn-soft btn-sm" onclick="openMaterial('${m.file_path}', '${m.file_type}', '${m.title.replace(/'/g, '')}')">فتح</button>
+          ${mode === 'admin' ? `<button class="btn-bad btn-sm" onclick="deleteMaterial('${m.id}', '${m.file_path}')">حذف</button>` : ''}
+        </div>
+      </div>`).join('') || '<p>لسه مفيش ملفات.</p>';
+  }
+
+  async function openMaterial(path, type, title) {
+    if (type === 'pdf') {
+      const { data, error } = await sb.storage.from('materials').createSignedUrl(path, 300);
+      if (error || !data) return alert('تعذر فتح الملف. تأكد من صلاحية الحساب.');
+      window.open(data.signedUrl, '_blank');
+      return;
+    }
+    const { data, error } = await sb.storage.from('materials').download(path);
+    if (error || !data) return alert('تعذر فتح الملف.');
+    const html = await data.text();
+    $('viewerTitle').textContent = title;
+    $('viewerFrame').srcdoc = html;
+    $('viewer').classList.remove('hidden');
+  }
+
+  function closeViewer() {
+    $('viewerFrame').srcdoc = '';
+    $('viewer').classList.add('hidden');
+  }
+
+  async function deleteMaterial(id, path) {
+    if (!confirm('متأكدة من حذف الملف؟')) return;
+    await sb.storage.from('materials').remove([path]);
+    await sb.from('materials').delete().eq('id', id);
+    await loadMaterials('admin');
+  }
+
+  routeUser();
+</script>
+</body>
+</html>
