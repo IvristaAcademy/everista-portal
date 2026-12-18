@@ -246,7 +246,8 @@
     const password = $('loginPw').value;
     if (!id || !password) return msg('loginMsg', 'اكتبي اسم المستخدم وكلمة المرور');
     const { error } = await sb.auth.signInWithPassword({ email: toAuthEmail(id), password });
-    if (error) return msg('loginMsg', 'بيانات الدخول غير صحيحة');
+        if (error) return msg('loginMsg', 'خطأ: ' + error.message);
+
     await routeUser();
   }
 
